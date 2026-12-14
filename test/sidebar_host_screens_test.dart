@@ -107,10 +107,7 @@ void main() {
     expect(voices, findsNWidgets(2));
     expect(find.byType(ChatScreen), findsOneWidget, reason: 'not Home');
     expect(find.byType(HomeDashboardScreen), findsNothing);
-    expect(
-      tester.getRect(voices.first),
-      tester.getRect(voices.last),
-    );
+    expect(tester.getRect(voices.first), tester.getRect(voices.last));
     await _shot(tester, '3-chats-midway');
     await _settle(tester);
     expect(find.byType(ChatScreen), findsNothing);
@@ -133,10 +130,7 @@ void main() {
     await _shot(tester, '4-new-chat-midway');
     await _settle(tester);
     expect(find.byType(SessionListScreen), findsNothing);
-    expect(
-      find.byType(SessionListScreen, skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(find.byType(SessionListScreen, skipOffstage: false), findsOneWidget);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await _settle(tester);
     expect(find.byType(ChatScreen), findsNothing);
@@ -154,6 +148,12 @@ void main() {
     expect(find.byKey(_sidebar), findsNothing);
     expect(find.byType(HomeDashboardScreen), findsOneWidget);
 
+    // The engine's «fonts changed» message for the fonts loaded above comes in
+    // real time: let it in while there is still a tree to lay out.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
   }, variant: _linux);

@@ -225,7 +225,10 @@ class HermesDrawer extends StatelessWidget {
     if (SidebarHost.isDesktop) {
       // In one step: popped first, the old section uncovered Home for an
       // instant under the new one fading in.
-      closed = root.pushAndRemoveUntil<void>(route, (r) => r.isFirst);
+      closed = UnsavedWorkGuard.leaveWith<void>(
+        root,
+        () => root.pushAndRemoveUntil<void>(route, (r) => r.isFirst),
+      );
     } else {
       if (current != DrawerSection.home) root.popUntil((r) => r.isFirst);
       closed = root.push<void>(route);
@@ -980,9 +983,8 @@ class _DrawerHeader extends StatelessWidget {
               Strings.of(context).drawerSwitchInstance,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: colors.textSecondary),
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: colors.textSecondary),
             ),
           ),
           for (final saved in connections)
