@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <gdk/gdkkeysyms.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -16,6 +17,28 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// F11 toggles fullscreen; Ctrl+Q quits. Without the window title bar,
+// these are the only keyboard controls the window needs.
+static gboolean on_key_press(GtkWidget* window, GdkEventKey* event,
+                             gpointer user_data) {
+  if (event->keyval == GDK_KEY_F11) {
+    GdkWindow* gdk_window = gtk_widget_get_window(window);
+    gboolean is_fullscreen =
+        (gdk_window_get_state(gdk_window) & GDK_WINDOW_STATE_FULLSCREEN) != 0;
+    if (is_fullscreen) {
+      gtk_window_unfullscreen(GTK_WINDOW(window));
+    } else {
+      gtk_window_fullscreen(GTK_WINDOW(window));
+    }
+    return TRUE;
+  }
+  if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_q) {
+    gtk_window_close(GTK_WINDOW(window));
+    return TRUE;
+  }
+  return FALSE;
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -23,6 +46,9 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 1280, 720);
+  // Start fullscreen: no Ubuntu title bar. F11 returns to a window.
+  gtk_window_fullscreen(window);
+  g_signal_connect(window, "key-press-event", G_CALLBACK(on_key_press), nullptr);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
