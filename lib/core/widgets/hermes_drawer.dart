@@ -44,6 +44,7 @@ import 'owned_resource_host.dart';
 import 'profile_switcher.dart';
 import '../feedback/feedback_policy.dart';
 import 'seasonal_mark.dart';
+import 'sidebar_host.dart';
 import '../navigation/unsaved_work_guard.dart';
 
 /// Top-level app sections reachable from [HermesDrawer].
@@ -191,6 +192,11 @@ class HermesDrawer extends StatelessWidget {
     super.key,
   });
 
+  /// Closes the menu before going somewhere. The docked sidebar stays.
+  static void _close(BuildContext context) {
+    if (!DockedSidebar.contains(context)) Navigator.pop(context);
+  }
+
   void _go(
     BuildContext context,
     DrawerSection section,
@@ -206,7 +212,7 @@ class HermesDrawer extends StatelessWidget {
       });
       return;
     }
-    Navigator.pop(context); // close drawer
+    _close(context);
     if (section == current) return;
     // `[lecturas]`: what the section reads from here on is its own.
     ScreenReadTiming.opened(section.name);
@@ -228,7 +234,7 @@ class HermesDrawer extends StatelessWidget {
       });
       return;
     }
-    Navigator.pop(context);
+    _close(context);
     if (current == DrawerSection.home) return;
     ScreenReadTiming.opened(DrawerSection.home.name);
     Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
@@ -251,7 +257,7 @@ class HermesDrawer extends StatelessWidget {
   void _newChat(BuildContext context) {
     final conn = connection;
     if (conn == null) return;
-    Navigator.pop(context);
+    _close(context);
     final session = Session(
       id: generateSessionId(),
       // Título inicial localizado: 'New Chat' hardcodeado se veía en inglés
@@ -294,7 +300,6 @@ class HermesDrawer extends StatelessWidget {
   }
 
   Future<void> _selectInstance(BuildContext context, String selectedId) async {
-    final drawer = Navigator.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
     final activeId =
         connManager.activeConnectionId.value ?? connection?.id ?? '';
@@ -309,12 +314,12 @@ class HermesDrawer extends StatelessWidget {
 
     await connManager.setActiveConnection(selectedId);
     if (!context.mounted) return;
-    drawer.pop(); // drawer
+    _close(context);
     navigator.popUntil((route) => route.isFirst);
   }
 
   void _showNeedsGateway(BuildContext context) {
-    Navigator.pop(context);
+    _close(context);
     AppFeedback.of(context).notify(
       FeedbackKind.error,
       Strings.of(context).drawerNeedInstance,
@@ -324,7 +329,7 @@ class HermesDrawer extends StatelessWidget {
   }
 
   void _showUnsupported(BuildContext context) {
-    Navigator.pop(context);
+    _close(context);
     AppFeedback.of(context).notify(
       FeedbackKind.error,
       Strings.of(context).drawerUnsupported,
@@ -357,16 +362,22 @@ class HermesDrawer extends StatelessWidget {
 
     bool supports(CapState state) => hasConn && !state.isNo;
 
+    final docked = DockedSidebar.contains(context);
     // Sin elevación a mano (L3b): en Material 3 el cajón no pinta sombra
-    // (medido); lo separa de la página el velo de detrás.
+    // (medido); lo separa de la página el velo de detrás. Docked beside the
+    // page there is no veil: a line on its straight edge instead.
     return Drawer(
       backgroundColor: fill,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(
-          right: Radius.circular(HermesRadius.card),
-        ),
-      ),
+      shape: docked
+          ? BorderDirectional(
+              end: BorderSide(color: colors.divider.withValues(alpha: 0.44)),
+            )
+          : const RoundedRectangleBorder(
+              borderRadius: BorderRadius.horizontal(
+                right: Radius.circular(HermesRadius.card),
+              ),
+            ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         child: Column(
@@ -629,7 +640,7 @@ class HermesDrawer extends StatelessWidget {
                         ).name,
                         clientFactory: recentSessionsClientFactory,
                         onOpen: (session) {
-                          Navigator.pop(context);
+                          _close(context);
                           openChatWithParent<void>(
                             context,
                             parentBuilder: (_) => SessionListScreen(

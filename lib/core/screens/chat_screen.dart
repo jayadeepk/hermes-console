@@ -319,6 +319,7 @@ import '../services/git_turn_capture.dart';
 import 'git_cambios_parts.dart' show GitNoRepoView;
 import 'git_hub_screen.dart';
 import '../widgets/hermes_drawer.dart';
+import '../widgets/sidebar_host.dart';
 import '../widgets/owned_resource_host.dart';
 import '../widgets/workspace/chat_workspace.dart';
 import '../widgets/workspace/chat_workspace_host.dart';
@@ -10192,7 +10193,7 @@ class _ChatScreenState extends State<ChatScreen>
           key: const ValueKey('chat-menu-button'),
           icon: HIcons.menu_rounded,
           tooltip: str.chaMenuTooltip,
-          onPressed: () => Scaffold.of(ctx).openDrawer(),
+          onPressed: () => SidebarScope.toggleMenu(ctx),
         ),
       );
     } else if (navigator.canPop()) {
@@ -11598,7 +11599,7 @@ class _ChatScreenState extends State<ChatScreen>
               onPressed: () => navigator.maybePop(),
               icon: const Icon(HIcons.arrow_back_rounded),
             ),
-          if (scaffold.hasDrawer)
+          if (scaffold.hasDrawer || SidebarScope.maybeOf(ctx) != null)
             IconButton(
               key: const ValueKey('approval-menu'),
               tooltip: Strings.of(ctx).chaMenuTooltip,
@@ -11606,7 +11607,7 @@ class _ChatScreenState extends State<ChatScreen>
                 minWidth: HermesSpace.tap,
                 minHeight: HermesSpace.tap,
               ),
-              onPressed: scaffold.openDrawer,
+              onPressed: () => SidebarScope.toggleMenu(ctx),
               icon: const Icon(HIcons.menu_rounded),
             ),
         ],
@@ -19171,7 +19172,20 @@ class _ChatScreenState extends State<ChatScreen>
             _openInAppBrowser(offer.url, label: offer.label, byAgent: true),
       ),
     ];
-    Widget scaffold() => _KeyboardInsetWatcher(
+    final menu = dedicatedChrome || connManager == null
+        ? null
+        // The header/Bots dot mirror the live chat transport instead of
+        // always claiming the instance is online.
+        : ValueListenableBuilder<ChatTransportStatus>(
+            valueListenable: _chat.transportStatusListenable,
+            builder: (context, transport, _) => HermesDrawer(
+              connection: widget.connection,
+              connManager: connManager,
+              current: DrawerSection.chat,
+              connected: transport.isConnected,
+            ),
+          );
+    Widget scaffold(Widget? drawer) => _KeyboardInsetWatcher(
       onRoom: _onKeyboardRoom,
       child: Scaffold(
         drawerEnableOpenDragGesture: HermesDrawer.openDragEnabled(context),
@@ -19180,19 +19194,7 @@ class _ChatScreenState extends State<ChatScreen>
           if (_navigationDrawerOpen == open || !mounted) return;
           setState(() => _navigationDrawerOpen = open);
         },
-        drawer: dedicatedChrome || connManager == null
-            ? null
-            // The header/Bots dot mirror the live chat transport instead of
-            // always claiming the instance is online.
-            : ValueListenableBuilder<ChatTransportStatus>(
-                valueListenable: _chat.transportStatusListenable,
-                builder: (context, transport, _) => HermesDrawer(
-                  connection: widget.connection,
-                  connManager: connManager,
-                  current: DrawerSection.chat,
-                  connected: transport.isConnected,
-                ),
-              ),
+        drawer: drawer,
         body: Stack(
           children: [
             // 1461: the owner's chat photo, veiled; empty without one.
@@ -19715,21 +19717,29 @@ class _ChatScreenState extends State<ChatScreen>
                   );
                   return _ChatPaneShown(
                     onChanged: _onChatPaneShown,
-                    child: HermesReadingZone(child: scaffold()),
+                    child: HermesReadingZone(
+                      // Docked beside the chat, the menu is not its drawer.
+                      child: scaffold(
+                        SidebarScope.maybeOf(paneContext) == null ? menu : null,
+                      ),
+                    ),
                   );
                 },
               ),
-              builder: (context, chat) => ChatWorkspaceHost(
-                controller: _workspaceFor(context),
-                chat: chat!,
-                tabBuilder: _buildWorkspaceTab,
-                tabRouteScope: _workspaceTabRouteScope,
-                availableTabs: _workspaceTabsAvailable(context),
-                tabBadge: _workspaceTabBadge,
-                herdrFor: _workspaceHerdr,
-                // the owner (Q9): no dock inside a chat, not even v25's side rail
-                // on tablets; the chat and its panes take the whole width.
-                navigation: null,
+              builder: (context, chat) => SidebarHost(
+                sidebar: menu,
+                builder: (context, _) => ChatWorkspaceHost(
+                  controller: _workspaceFor(context),
+                  chat: chat!,
+                  tabBuilder: _buildWorkspaceTab,
+                  tabRouteScope: _workspaceTabRouteScope,
+                  availableTabs: _workspaceTabsAvailable(context),
+                  tabBadge: _workspaceTabBadge,
+                  herdrFor: _workspaceHerdr,
+                  // the owner (Q9): no dock inside a chat, not even v25's side rail
+                  // on tablets; the chat and its panes take the whole width.
+                  navigation: null,
+                ),
               ),
             ),
           ),

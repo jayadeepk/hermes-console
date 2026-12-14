@@ -93,6 +93,7 @@ import '../widgets/workspace/chat_workspace_host.dart' show ChatWorkspaceScope;
 import '../widgets/workspace/chat_switcher.dart';
 import '../widgets/workspace/profile_rail_chats.dart';
 import '../widgets/hermes_drawer.dart';
+import '../widgets/sidebar_host.dart';
 import '../widgets/hermes_notice.dart';
 import '../widgets/hermes_pill.dart';
 import '../widgets/hermes_premium_ui.dart';
@@ -3728,7 +3729,20 @@ class _SessionListScreenState extends State<SessionListScreen>
 
   @override
   Widget build(BuildContext context) =>
-      EnclosingRoute(onRoute: _attachRoute, child: _buildScreen(context));
+      EnclosingRoute(
+        onRoute: _attachRoute,
+        child: SidebarHost(sidebar: _buildMenu(), builder: _buildScreen),
+      );
+
+  Widget _buildMenu() => HermesDrawer(
+    connection: widget.connection,
+    connManager: widget.connManager,
+    current: DrawerSection.sessions,
+    connected: _health.online,
+    checking: _health.showsChecking,
+    link: _health.link?.kind,
+    onSectionReturn: _fetchSessions,
+  );
 
   /// The Chats screen's header: «≡», «Conversaciones», the connection's
   /// state, new chat and the menu. Across the screen on a phone; on a wide
@@ -3825,7 +3839,7 @@ class _SessionListScreenState extends State<SessionListScreen>
           leading: Builder(
             builder: (ctx) => IconButton(
               icon: Icon(HIcons.menu, color: colors.textSecondary),
-              onPressed: () => Scaffold.of(ctx).openDrawer(),
+              onPressed: () => SidebarScope.toggleMenu(ctx),
               tooltip: s.slMenuTooltip,
             ),
           ),
@@ -3914,7 +3928,7 @@ class _SessionListScreenState extends State<SessionListScreen>
           ],
         );
 
-  Widget _buildScreen(BuildContext context) {
+  Widget _buildScreen(BuildContext context, Widget? drawer) {
     final s = Strings.of(context);
     final colors = Theme.of(context).hermes;
     // Away from a phone (an open Fold either way up, a tablet; mock 134)
@@ -3926,15 +3940,7 @@ class _SessionListScreenState extends State<SessionListScreen>
       appBar: phone ? header : null,
       drawerEnableOpenDragGesture: HermesDrawer.openDragEnabled(context),
       drawerEdgeDragWidth: HermesDrawer.edgeDragWidth(context),
-      drawer: HermesDrawer(
-        connection: widget.connection,
-        connManager: widget.connManager,
-        current: DrawerSection.sessions,
-        connected: _health.online,
-        checking: _health.showsChecking,
-        link: _health.link?.kind,
-        onSectionReturn: _fetchSessions,
-      ),
+      drawer: drawer,
       // "Ver todas" es alcanzable en 1 salto desde Inicio: sin el dock aquí
       // el usuario lo veía "desaparecer" al salir de Inicio (bug confirmado
       // en dispositivo real). `includeSessionsAction: false` evita apilar

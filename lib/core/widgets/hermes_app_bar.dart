@@ -15,6 +15,7 @@ import '../theme/app_theme.dart';
 import '../theme/theme_contrast.dart';
 import 'floating_chat_header.dart'
     show ChatHeaderBandPainter, FloatingChatHeader;
+import 'sidebar_host.dart';
 
 /// Header of every screen that is not a chat: floating pieces over the
 /// chat's frame (L2).
@@ -233,6 +234,10 @@ class HermesAppBar extends StatelessWidget implements PreferredSizeWidget {
       final route = ModalRoute.of(context);
       if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
         lead = const DrawerButton();
+      } else if (SidebarScope.isMenuOf(context)) {
+        lead = DrawerButton(
+          onPressed: () => SidebarScope.toggleMenu(context),
+        );
       } else if (route?.impliesAppBarDismissal ?? false) {
         lead = route is PageRoute<dynamic> && route.fullscreenDialog
             ? const CloseButton()

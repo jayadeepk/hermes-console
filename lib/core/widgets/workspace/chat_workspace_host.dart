@@ -38,6 +38,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/hermes_tokens.dart' show HermesSpace;
 import '../../theme/motion.dart' show HermesMotion;
 import '../../utils/responsive.dart';
+import '../sidebar_host.dart';
 import 'chat_views.dart';
 import 'chat_workspace.dart';
 
@@ -1044,10 +1045,11 @@ bool chatWorkspaceKeyboardUp(BuildContext context) {
 
 /// Width of the window this [context] is in. A pane's content sees its own
 /// size as the screen's ([MediaQuery.sizeOf]); what fits side by side is
-/// decided on the real window.
+/// decided on the real window, less the docked sidebar.
 double chatWorkspaceWindowWidth(BuildContext context) {
   final view = View.of(context);
-  return view.physicalSize.width / view.devicePixelRatio;
+  return view.physicalSize.width / view.devicePixelRatio -
+      SidebarScope.widthOf(context);
 }
 
 /// The tab the workspace opens on from a handle or «Vistas»: the one in

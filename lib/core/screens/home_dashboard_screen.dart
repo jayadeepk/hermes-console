@@ -101,6 +101,7 @@ import '../widgets/dock.dart';
 import '../widgets/dock_shortcuts.dart';
 import '../widgets/dock_style.dart' show dockShowsBack;
 import '../widgets/hermes_drawer.dart';
+import '../widgets/sidebar_host.dart';
 import '../widgets/profile_scope.dart';
 import '../widgets/profile_switcher.dart';
 import '../widgets/profile_face.dart';
@@ -3448,9 +3449,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   @override
   Widget build(BuildContext context) =>
-      EnclosingRoute(onRoute: _attachRoute, child: _buildScreen(context));
+      EnclosingRoute(
+        onRoute: _attachRoute,
+        child: SidebarHost(sidebar: _buildMenu(), builder: _buildScreen),
+      );
 
-  Widget _buildScreen(BuildContext context) {
+  Widget _buildMenu() => HermesDrawer(
+    connection: _active,
+    connManager: widget.connManager,
+    current: DrawerSection.home,
+    connected: _healthOk && !_socketDown,
+    link: _link?.kind,
+    checking: _statusChecking,
+    // A section closed. Going on to another section pops the first
+    // and pushes the next at once: Home is covered, and reloading then
+    // (status, list, cron, Bot Mode…) competed with the screen opening
+    // (the owner, 8 dic). It waits to be seen, one refresh with didPopNext.
+    onSectionReturn: () => _refreshWhenUncovered(reload: true),
+  );
+
+  Widget _buildScreen(BuildContext context, Widget? drawer) {
     final colors = Theme.of(context).hermes;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final dashboardLoginIssue =
@@ -3640,19 +3658,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       ),
       drawerEnableOpenDragGesture: HermesDrawer.openDragEnabled(context),
       drawerEdgeDragWidth: HermesDrawer.edgeDragWidth(context),
-      drawer: HermesDrawer(
-        connection: _active,
-        connManager: widget.connManager,
-        current: DrawerSection.home,
-        connected: _healthOk && !_socketDown,
-        link: _link?.kind,
-        checking: _statusChecking,
-        // A section closed. Going on to another section pops the first
-        // and pushes the next at once: Home is covered, and reloading then
-        // (status, list, cron, Bot Mode…) competed with the screen opening
-        // (the owner, 8 dic). It waits to be seen, one refresh with didPopNext.
-        onSectionReturn: () => _refreshWhenUncovered(reload: true),
-      ),
+      drawer: drawer,
       body: Stack(
         fit: StackFit.expand,
         children: [

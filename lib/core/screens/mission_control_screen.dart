@@ -67,6 +67,7 @@ import '../theme/app_theme.dart';
 import '../theme/hermes_tokens.dart';
 import '../widgets/hermes_app_bar.dart';
 import '../widgets/hermes_drawer.dart';
+import '../widgets/sidebar_host.dart';
 import '../widgets/hermes_premium_ui.dart';
 import '../widgets/dock.dart';
 import '../config/feature_flags.dart';
@@ -3461,28 +3462,34 @@ class _MissionControlScreenState extends State<MissionControlScreen>
     onRoute: (route) => _ownRoute = route,
     // This route is the Bots home: the dock's Bots item leads back here
     // from any screen opened above it.
-    child: BotsHomeAnchor(child: _buildScreen(context)),
+    child: BotsHomeAnchor(
+      child: SidebarHost(sidebar: _buildMenu(), builder: _buildScreen),
+    ),
   );
 
-  Widget _buildScreen(BuildContext context) {
-    _renderedLiveFingerprint = _liveFingerprint();
-    final copy = MissionControlCopy.of(context);
+  Widget _buildMenu() {
     final snapshot = _snapshot;
     final connected =
         snapshot?.profilesCapability == MissionCapabilityState.available ||
         snapshot?.sessionsCapability == MissionCapabilityState.available ||
         snapshot?.kanbanCapability == MissionCapabilityState.available;
+    return HermesDrawer(
+      connection: widget.connection,
+      connManager: widget.connManager,
+      current: DrawerSection.missionControl,
+      connected: connected,
+      checking: _loading,
+      onSectionReturn: () => _load(refresh: true),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context, Widget? drawer) {
+    _renderedLiveFingerprint = _liveFingerprint();
+    final copy = MissionControlCopy.of(context);
     return Scaffold(
       drawerEnableOpenDragGesture: HermesDrawer.openDragEnabled(context),
       drawerEdgeDragWidth: HermesDrawer.edgeDragWidth(context),
-      drawer: HermesDrawer(
-        connection: widget.connection,
-        connManager: widget.connManager,
-        current: DrawerSection.missionControl,
-        connected: connected,
-        checking: _loading,
-        onSectionReturn: () => _load(refresh: true),
-      ),
+      drawer: drawer,
       appBar: HermesAppBar(
         titleSpacing: 0,
         // One line: the page's name. The roster's summary lives in the roster.

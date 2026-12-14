@@ -177,6 +177,7 @@ import 'core/widgets/hermes_notice.dart';
 import 'core/widgets/hermes_premium_ui.dart';
 import 'core/widgets/save_to_device_feedback.dart'
     show showSavedDocumentActions;
+import 'core/widgets/sidebar_host.dart';
 import 'core/widgets/startup_handoff.dart';
 import 'core/widgets/themed_system_bars.dart';
 import 'core/services/notifications/ui_notification_actions.dart';
@@ -375,6 +376,7 @@ Future<Widget> bootstrapHermesApp() async {
   await ChatWallpaperStore.load(prefs);
   await HapticPrefs.load(prefs);
   await DrawerSwipePrefs.load(prefs);
+  SidebarDock.load(prefs);
   await BotCharacterStore.load(prefs);
   CharacterSync.shared.attach(BotRosterRegistry.shared.connectionOf);
   await BotCharacterLibrary.load(prefs);
