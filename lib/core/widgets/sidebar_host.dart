@@ -60,7 +60,8 @@ class SidebarHost extends StatelessWidget {
   /// Narrowest the page gets beside the sidebar: never a phone's layout.
   static const double minPageWidth = 600;
 
-  static bool get _desktop =>
+  /// Whether this is the desktop app.
+  static bool get isDesktop =>
       !kIsWeb &&
       switch (defaultTargetPlatform) {
         TargetPlatform.linux ||
@@ -71,7 +72,7 @@ class SidebarHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_desktop) return builder(context, sidebar);
+    if (!isDesktop) return builder(context, sidebar);
     if (SidebarScope.maybeOf(context) != null) return builder(context, null);
     final menu = sidebar;
     if (menu == null) return builder(context, null);

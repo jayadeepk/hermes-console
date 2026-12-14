@@ -2370,6 +2370,9 @@ class AppTheme {
         builders: {
           TargetPlatform.android: HermesPageTransitionsBuilder(),
           TargetPlatform.iOS: HermesPageTransitionsBuilder(),
+          TargetPlatform.linux: DesktopPageTransitionsBuilder(),
+          TargetPlatform.macOS: DesktopPageTransitionsBuilder(),
+          TargetPlatform.windows: DesktopPageTransitionsBuilder(),
         },
       ),
       cardTheme: CardThemeData(

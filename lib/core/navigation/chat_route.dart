@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/screen_read_timing.dart';
+import '../widgets/sidebar_host.dart';
 import 'unsaved_work_guard.dart';
 
 /// Opens a chat as the only route above the app home.
@@ -39,7 +40,9 @@ Future<T?> openChatWithParent<T extends Object?>(
     // `[lecturas]`: a chat's reads are not those of the list below it.
     ScreenReadTiming.opened('chat');
     navigator.pushAndRemoveUntil<void>(
-      MaterialPageRoute<void>(builder: parentBuilder),
+      SidebarHost.isDesktop
+          ? _ParentRoute(builder: parentBuilder)
+          : MaterialPageRoute<void>(builder: parentBuilder),
       (route) => route.isFirst,
     );
     return navigator.push<T>(MaterialPageRoute<T>(builder: builder));
@@ -60,4 +63,64 @@ Future<T?> openChatFromHomeNavigator<T extends Object?>(
       (route) => route.isFirst,
     );
   });
+}
+
+/// The library below a chat opened with [openChatWithParent], on desktop.
+///
+/// Both screens used to be built in the same frame, and the chat's transition
+/// stuttered. This one shows nothing (the old page stays visible under the
+/// chat fading in) and builds its screen once the chat covers it, or at once
+/// if the reader goes back before that.
+class _ParentRoute extends MaterialPageRoute<void> {
+  _ParentRoute({required super.builder});
+
+  final ValueNotifier<bool> _built = ValueNotifier(false);
+
+  void _buildWhenCovered(AnimationStatus status) {
+    if (status == AnimationStatus.forward) return;
+    secondaryAnimation?.removeStatusListener(_buildWhenCovered);
+    // Statuses change while a frame is being built or animated.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isActive) _built.value = true;
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void install() {
+    super.install();
+    secondaryAnimation?.addStatusListener(_buildWhenCovered);
+  }
+
+  @override
+  void dispose() {
+    secondaryAnimation?.removeStatusListener(_buildWhenCovered);
+    _built.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => ValueListenableBuilder<bool>(
+    valueListenable: _built,
+    builder: (context, built, _) => built
+        ? super.buildPage(context, animation, secondaryAnimation)
+        : const SizedBox.shrink(),
+  );
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => ValueListenableBuilder<bool>(
+    valueListenable: _built,
+    builder: (context, built, _) => built
+        ? super.buildTransitions(context, animation, secondaryAnimation, child)
+        : child,
+  );
 }

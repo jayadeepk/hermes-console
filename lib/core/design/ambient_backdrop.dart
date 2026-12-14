@@ -385,6 +385,12 @@ class HermesAmbientTransitions extends PageTransitionsBuilder {
   final PageTransitionsBuilder base;
 
   @override
+  Duration get transitionDuration => base.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => base.reverseTransitionDuration;
+
+  @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
     BuildContext context,

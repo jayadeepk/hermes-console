@@ -100,6 +100,18 @@ void main() {
         find.descendant(of: find.byKey(_sidebar), matching: find.text(label));
     expect(menu().current, DrawerSection.chat);
     await tester.tap(row('Conversations'));
+    await tester.pump();
+    // Midway, the sidebar's rows have not moved: only the page changes.
+    await tester.pump(const Duration(milliseconds: 150));
+    final voices = row('Voice');
+    expect(voices, findsNWidgets(2));
+    expect(find.byType(ChatScreen), findsOneWidget, reason: 'not Home');
+    expect(find.byType(HomeDashboardScreen), findsNothing);
+    expect(
+      tester.getRect(voices.first),
+      tester.getRect(voices.last),
+    );
+    await _shot(tester, '3-chats-midway');
     await _settle(tester);
     expect(find.byType(ChatScreen), findsNothing);
     expect(find.byType(SessionListScreen), findsOneWidget);
@@ -111,6 +123,24 @@ void main() {
     await _shot(tester, '4-chats-closed');
     await tester.tap(find.byTooltip('Menu').hitTestable().first);
     await _settle(tester);
+
+    // New chat: only the chat is built while it fades in; the list below it,
+    // once covered. Back returns to that list.
+    await tester.tap(row('New chat'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byType(ChatScreen), findsOneWidget);
+    await _shot(tester, '4-new-chat-midway');
+    await _settle(tester);
+    expect(find.byType(SessionListScreen), findsNothing);
+    expect(
+      find.byType(SessionListScreen, skipOffstage: false),
+      findsOneWidget,
+    );
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await _settle(tester);
+    expect(find.byType(ChatScreen), findsNothing);
+    expect(find.byType(SessionListScreen), findsOneWidget);
 
     // Home, and its own button.
     await tester.tap(row('Home'));

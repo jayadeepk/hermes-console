@@ -220,10 +220,17 @@ class HermesDrawer extends StatelessWidget {
     // nearest navigator is the pane's, and a section pushed there nests a whole
     // second screen (app bar, rail, drawer) inside the first.
     final root = Navigator.of(context, rootNavigator: true);
-    if (current != DrawerSection.home) root.popUntil((r) => r.isFirst);
-    root.push(MaterialPageRoute(builder: (_) => builder())).then((_) {
-      onSectionReturn?.call();
-    });
+    final route = MaterialPageRoute<void>(builder: (_) => builder());
+    final Future<void> closed;
+    if (SidebarHost.isDesktop) {
+      // In one step: popped first, the old section uncovered Home for an
+      // instant under the new one fading in.
+      closed = root.pushAndRemoveUntil<void>(route, (r) => r.isFirst);
+    } else {
+      if (current != DrawerSection.home) root.popUntil((r) => r.isFirst);
+      closed = root.push<void>(route);
+    }
+    closed.then((_) => onSectionReturn?.call());
   }
 
   void _goHome(BuildContext context) {
@@ -734,11 +741,21 @@ class _DrawerRecentSessions extends StatefulWidget {
 }
 
 class _DrawerRecentSessionsState extends State<_DrawerRecentSessions> {
+  /// What each docked sidebar last listed, by connection and profile: every
+  /// screen has its own, and without this the rows vanished and came back on
+  /// each change of screen. Memory only.
+  static final Map<(String, String), List<Session>> _lastDocked = {};
+
   List<Session> _sessions = const [];
+
+  (String, String) get _listKey => (widget.connection.id, widget.profile);
 
   @override
   void initState() {
     super.initState();
+    if (DockedSidebar.contains(context)) {
+      _sessions = _lastDocked[_listKey] ?? const [];
+    }
     _load();
   }
 
@@ -799,6 +816,7 @@ class _DrawerRecentSessionsState extends State<_DrawerRecentSessions> {
           widget.profile != requestedProfile) {
         return;
       }
+      if (DockedSidebar.contains(context)) _lastDocked[_listKey] = visible;
       setState(() => _sessions = visible);
     } catch (_) {
       // El drawer sigue siendo navegación local si el servidor está offline o

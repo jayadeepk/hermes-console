@@ -289,3 +289,34 @@ class HermesPageTransitionsBuilder extends PageTransitionsBuilder {
     );
   }
 }
+
+/// Page transition of the desktop app: the new page fades in over the old one,
+/// in place. Whatever both have at the same spot (the docked sidebar) stays
+/// still, where a zoom or a slide moved it with the page.
+class DesktopPageTransitionsBuilder extends PageTransitionsBuilder {
+  const DesktopPageTransitionsBuilder();
+
+  /// The start of the transition is left empty: building the new screen takes
+  /// its first frames, and a fade running meanwhile would skip its first half.
+  static const Curve enter = Interval(0.35, 1, curve: Curves.easeOut);
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 220);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 140);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: Motion.reduced(context)
+        ? kAlwaysCompleteAnimation
+        : animation.drive(CurveTween(curve: enter)),
+    child: child,
+  );
+}
