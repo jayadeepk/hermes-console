@@ -17,7 +17,7 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// F11 toggles fullscreen; Ctrl+Q quits. Without the window title bar,
+// F11 toggles fullscreen; Ctrl+M minimizes; Ctrl+W or Ctrl+Q closes. Without the window title bar,
 // these are the only keyboard controls the window needs.
 static gboolean on_key_press(GtkWidget* window, GdkEventKey* event,
                              gpointer user_data) {
@@ -32,9 +32,18 @@ static gboolean on_key_press(GtkWidget* window, GdkEventKey* event,
     }
     return TRUE;
   }
-  if ((event->state & GDK_CONTROL_MASK) && event->keyval == GDK_KEY_q) {
-    gtk_window_close(GTK_WINDOW(window));
-    return TRUE;
+  if (event->state & GDK_CONTROL_MASK) {
+    switch (event->keyval) {
+      case GDK_KEY_q:  // quit
+      case GDK_KEY_w:  // close window (same as quit: single window app)
+        gtk_window_close(GTK_WINDOW(window));
+        return TRUE;
+      case GDK_KEY_m:  // minimize; restore from the taskbar or Alt+Tab
+        gtk_window_iconify(GTK_WINDOW(window));
+        return TRUE;
+      default:
+        break;
+    }
   }
   return FALSE;
 }
