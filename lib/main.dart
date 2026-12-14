@@ -56,6 +56,7 @@ import 'core/companion/data/companion_repository.dart';
 import 'core/companion/hatch/mock_hatch_provider.dart';
 import 'core/companion/state/companion_controller.dart';
 import 'core/companion/state/companion_presence_controller.dart';
+import 'core/shell/desktop_text_zoom.dart';
 import 'core/shell/mascot_bridge.dart';
 import 'core/bots/ui/room/room_screen.dart';
 import 'core/screens/companion/companion_playground_screen.dart';
@@ -444,6 +445,7 @@ Future<Widget> bootstrapHermesApp() async {
   unawaited(GeneratedMediaService.warmCacheRoot());
   final approvalPolicy = ApprovalPolicyService(prefs);
   final fontSize = FontSizeService(prefs);
+  installDesktopTextZoom(fontSize);
   final sshManager = SshManager(SecureStorage(), connManager);
   SshGatewayConnector.current = SshGatewayConnector(sshManager, connManager)
     ..start();
